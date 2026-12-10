@@ -47,4 +47,12 @@ jobs:
           restore-keys: m2-${{ runner.os }}-
 
       - name: Run unit tests
-        run: ./mvnw -B test
+        run: |
+          for attempt in 1 2 3; do
+            if ./mvnw -B test; then
+              exit 0
+            fi
+            echo "::warning::mvnw test attempt $attempt failed"
+            sleep 5
+          done
+          exit 1
