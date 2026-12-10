@@ -27,7 +27,14 @@ jobs:
           key: m2-${{ runner.os }}-${{ hashFiles('pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
           restore-keys: m2-${{ runner.os }}-
 
-      - name: Warm Maven cache (all deps incl. test scope)
+      - uses: actions/cache@v6
+        id: target-cache
+        with:
+          path: target
+          key: build-${{ runner.os }}-${{ hashFiles('pom.xml', 'src/main/**/*.java', 'src/test/**/*.java', 'src/main/resources/**', 'src/test/resources/**') }}
+          restore-keys: build-${{ runner.os }}-
+
+      - name: Warm Maven cache and compile (all deps incl. test scope)
         run: |
           for attempt in 1 2 3; do
             if ./mvnw -B test-compile; then
@@ -41,45 +48,8 @@ jobs:
       - name: Cache hit summary
         run: echo "cache hit on primary key = ${{ steps.m2-cache.outputs.cache-hit == 'true' }}"
 
-  build:
-    needs: cache
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: 25
-
-      - uses: actions/cache@v6
-        with:
-          path: |
-            ~/.m2/repository
-            ~/.m2/wrapper
-          key: m2-${{ runner.os }}-${{ hashFiles('pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
-          restore-keys: m2-${{ runner.os }}-
-
-      - uses: actions/cache@v6
-        id: target-cache
-        with:
-          path: target
-          key: build-${{ runner.os }}-${{ hashFiles('pom.xml', 'src/main/**/*.java', 'src/test/**/*.java', 'src/main/resources/**', 'src/test/resources/**') }}
-          restore-keys: build-${{ runner.os }}-
-
-      - name: Compile main and test sources
-        run: |
-          for attempt in 1 2 3; do
-            if ./mvnw -B test-compile; then
-              exit 0
-            fi
-            echo "::warning::mvnw test-compile attempt $attempt failed"
-            sleep 5
-          done
-          exit 1
-
   unit-test:
-    needs: build
+    needs: cache
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
