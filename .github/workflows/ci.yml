@@ -27,7 +27,15 @@ jobs:
           restore-keys: m2-${{ runner.os }}-
 
       - name: Warm Maven cache (all deps incl. test scope)
-        run: ./mvnw -B test-compile
+        run: |
+          for attempt in 1 2 3; do
+            if ./mvnw -B test-compile; then
+              exit 0
+            fi
+            echo "::warning::mvnw test-compile attempt $attempt failed"
+            sleep 5
+          done
+          exit 1
 
       - name: Cache hit summary
         run: echo "cache hit on primary key = ${{ steps.m2-cache.outputs.cache-hit == 'true' }}"
@@ -59,7 +67,15 @@ jobs:
           restore-keys: build-${{ runner.os }}-
 
       - name: Compile main and test sources
-        run: ./mvnw -B test-compile
+        run: |
+          for attempt in 1 2 3; do
+            if ./mvnw -B test-compile; then
+              exit 0
+            fi
+            echo "::warning::mvnw test-compile attempt $attempt failed"
+            sleep 5
+          done
+          exit 1
 
   unit-test:
     needs: build
