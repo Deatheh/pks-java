@@ -11,8 +11,11 @@ on:
         required: true
         default: "0.1"
   # триггер для первого запуска: workflow ещё не на main, а dispatch через API
-  # доступен только для workflow из default-ветки
+  # доступен только для workflow из default-ветки.
+  # Ограничение по ветке main: без него paths-фильтр срабатывает на пуш
+  # в любую ветку и собирает образ из PR-кода.
   push:
+    branches: [main]
     paths:
       - .github/workflows/amd64-image.yml
 
