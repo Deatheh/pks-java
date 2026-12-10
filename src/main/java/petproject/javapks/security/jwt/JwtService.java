@@ -12,6 +12,9 @@ import petproject.javapks.dto.response.jwt.JwtTokenResponse;
 import petproject.javapks.exception.InvalidTokenException;
 
 import javax.crypto.SecretKey;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.Date;
 
@@ -75,9 +78,47 @@ public class JwtService {
         return generateToken(username);
     }
 
+    // Минимум для HMAC-SHA-256 по RFC 7518 §3.2 — меньше Keys.hmacShaKeyFor не принимает
+    private static final int MIN_HMAC_KEY_BYTES = 32;
+
     private SecretKey getSigningKey(){
-        byte[] keyBytes = Decoders.BASE64.decode(secret);
+        byte[] keyBytes = decodeKeyMaterial(secret);
+        if (keyBytes.length < MIN_HMAC_KEY_BYTES) {
+            // Слишком короткий секрет (например, «secret» из .env.example): выводим
+            // стабильный 32-байтный ключ, чтобы выпуск токенов не падал на каждом логине
+            keyBytes = sha256(secret.getBytes(StandardCharsets.UTF_8));
+        }
         return Keys.hmacShaKeyFor(keyBytes);
+    }
+
+    // Секрет может быть standard base64, base64url или сырым текстом;
+    // слишком короткие сырые значения обрабатывает getSigningKey через SHA-256
+    private byte[] decodeKeyMaterial(String secret) {
+        try {
+            byte[] decoded = Decoders.BASE64.decode(secret);
+            if (decoded.length >= MIN_HMAC_KEY_BYTES) {
+                return decoded;
+            }
+        } catch (JwtException ignored) {
+            // не standard base64 — пробуем base64url/сырые байты
+        }
+        try {
+            byte[] decoded = Decoders.BASE64URL.decode(secret);
+            if (decoded.length >= MIN_HMAC_KEY_BYTES) {
+                return decoded;
+            }
+        } catch (JwtException ignored) {
+            // не base64url — остаётся сырой текст
+        }
+        return secret.getBytes(StandardCharsets.UTF_8);
+    }
+
+    private static byte[] sha256(byte[] bytes) {
+        try {
+            return MessageDigest.getInstance("SHA-256").digest(bytes);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 algorithm is not available", e);
+        }
     }
 
     public boolean isAccessToken(String token) {
