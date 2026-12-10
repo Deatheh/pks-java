@@ -19,7 +19,9 @@ jobs:
       - uses: actions/cache@v6
         id: m2-cache
         with:
-          path: ~/.m2/repository
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
           key: m2-${{ runner.os }}-${{ hashFiles('pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
           restore-keys: m2-${{ runner.os }}-
 
@@ -42,7 +44,9 @@ jobs:
 
       - uses: actions/cache@v6
         with:
-          path: ~/.m2/repository
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
           key: m2-${{ runner.os }}-${{ hashFiles('pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
           restore-keys: m2-${{ runner.os }}-
 
