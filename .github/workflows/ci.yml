@@ -16,8 +16,6 @@ jobs:
           distribution: temurin
           java-version: 25
 
-      # Кэшируем локальный репозиторий Maven (~/.m2/repository):
-      # именно туда ./mvnw compile складывает все загруженные зависимости.
       - uses: actions/cache@v6
         id: m2-cache
         with:
