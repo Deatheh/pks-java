@@ -1,6 +1,9 @@
 package petproject.javapks.exception;
 
+import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
+import io.jsonwebtoken.io.DecodingException;
+import io.jsonwebtoken.security.WeakKeyException;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -99,8 +102,22 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleJwt(JwtException ex, HttpServletRequest request) {
         log.warn("JWT error on {}: {}", request.getRequestURI(), ex.getMessage());
 
+        // Ошибка конфигурации ключа подписи — серверная проблема, а не ошибка клиента:
+        // 500 с нейтральным текстом, детали только в лог (issue #28)
+        if (ex instanceof DecodingException || ex instanceof WeakKeyException) {
+            log.error("JWT signing key configuration error on {}: {}", request.getRequestURI(), ex.getMessage());
+            return ResponseEntity.internalServerError()
+                    .body(new ErrorResponse("Internal server error", 500));
+        }
+
+        if (ex instanceof ExpiredJwtException) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(new ErrorResponse("Token expired", 401));
+        }
+
+        // Битый/поддельный клиентский токен: нейтральный 401 вместо деталей реализации
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(new ErrorResponse(ex.getMessage(), 401));
+                .body(new ErrorResponse("Invalid token", 401));
     }
 
     @ExceptionHandler(AuthenticationException.class)
