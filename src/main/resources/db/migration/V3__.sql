@@ -16,7 +16,7 @@ INSERT INTO users (
 ) VALUES (
     gen_random_uuid(),
     'admin@example.com',
-    '$2a$10$GoZp8NSEz8WTVlfElueuLO9USrkf5Gq3a5Qz61rJEVXDXOeQ0NbuG',
+    '$2a$10$bjrtHncdmJmk1h8IvMFbaeoeccKLB6MbRF9MbT1OSen3mm6B.tp26',
     'ADMIN',
     true,
     'Admin',

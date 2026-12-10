@@ -126,7 +126,7 @@ public class ExportService {
         try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
             baos.write(new byte[]{(byte) 0xEF, (byte) 0xBB, (byte) 0xBF}); // BOM — Excel и кириллица
             try (CSVPrinter printer = new CSVPrinter(new OutputStreamWriter(baos, StandardCharsets.UTF_8),
-                    CSVFormat.DEFAULT.builder().setHeader(header).get())) {
+                    CSVFormat.DEFAULT.builder().setHeader(header).build())) { // <-- ЗДЕСЬ ИСПРАВЛЕНО
                 for (Object[] row : rows.get()) {
                     printer.printRecord(escapeFormulas(row));
                 }

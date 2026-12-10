@@ -142,7 +142,7 @@ public class ImportService {
                     .setHeader().setSkipHeaderRecord(true)
                     .setIgnoreSurroundingSpaces(true)
                     .setTrim(true)
-                    .get()
+                    .build()
                     .parse(reader);
         } catch (IOException e) {
             throw new ImportException("Failed to read CSV file", e);
