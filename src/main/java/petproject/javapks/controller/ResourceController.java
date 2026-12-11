@@ -19,6 +19,7 @@ import petproject.javapks.service.ExportService;
 import petproject.javapks.service.ImportService;
 import petproject.javapks.service.ResourceService;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -50,14 +51,18 @@ public class ResourceController {
             @RequestParam(defaultValue = "0") Long offset,
             @RequestParam(defaultValue = "20") Long count,
             @RequestParam(defaultValue = "createdAt") String sortBy,
-            @RequestParam(defaultValue = "desc") String sortDir
+            @RequestParam(defaultValue = "desc") String sortDir,
+            @RequestParam(required = false) LocalDateTime afterCreatedAt,
+            @RequestParam(required = false) UUID afterUuid
     ) {
         return ResponseEntity.status(HttpStatus.OK).body(resourceService.getResources(
                 filter,
                 offset,
                 count,
                 sortBy,
-                sortDir
+                sortDir,
+                afterCreatedAt,
+                afterUuid
         ));
     }
 

@@ -17,6 +17,7 @@ import petproject.javapks.model.Resource;
 import petproject.javapks.repository.ResourceRepository;
 import petproject.javapks.specification.ResourceSpecification;
 
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
@@ -46,12 +47,20 @@ public class ResourceService {
                                           Long offset,
                                           Long count,
                                           String sortBy,
-                                          String sortDir) {
+                                          String sortDir,
+                                          LocalDateTime afterCreatedAt,
+                                          UUID afterUuid) {
         Specification<Resource> spec = ResourceSpecification.withFilters(filter);
 
         int limit = (count != null && count > 0) ? count.intValue() : 20;
         int off = (offset != null && offset >= 0) ? offset.intValue() : 0;
-        int pageNumber = limit > 0 ? off / limit : 0;
+        // Keyset-режим: курсор однозначно задаёт позицию, offset-страница всегда первая
+        int pageNumber = (afterCreatedAt != null && afterUuid != null) ? 0
+                : (limit > 0 ? off / limit : 0);
+
+        if (afterCreatedAt != null && afterUuid != null) {
+            spec = spec.and(ResourceSpecification.afterCursor(afterCreatedAt, afterUuid));
+        }
 
         Sort sort = createSort(sortBy, sortDir);
         PageRequest pageRequest = PageRequest.of(pageNumber, limit, sort);
@@ -86,7 +95,9 @@ public class ResourceService {
                 ? Sort.Direction.ASC
                 : Sort.Direction.DESC;
 
-        return Sort.by(direction, sortField);
+        // Deterministic tiebreaker: makes the order total so OFFSET pages
+        // stay disjoint when rows are inserted/deleted between page fetches.
+        return Sort.by(direction, sortField).and(Sort.by(Sort.Direction.ASC, "uuid"));
     }
 
     public ResourceDto getResourceByUuid(UUID uuid){

@@ -95,6 +95,8 @@ public class AdminService {
         Sort.Direction direction = "asc".equalsIgnoreCase(sortDir) ?
                 Sort.Direction.ASC : Sort.Direction.DESC;
 
-        return Sort.by(direction, sortField);
+        // Deterministic tiebreaker: makes the order total so OFFSET pages
+        // stay disjoint when rows are inserted/deleted between page fetches.
+        return Sort.by(direction, sortField).and(Sort.by(Sort.Direction.ASC, "uuid"));
     }
 }
