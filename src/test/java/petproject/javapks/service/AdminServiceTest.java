@@ -267,6 +267,53 @@ public class AdminServiceTest {
         assertThat(sort.getOrderFor("email").getDirection()).isEqualTo(Sort.Direction.ASC);
     }
 
+    @Test
+    void getUsers_shouldAppendUuidTiebreaker_forStablePagination() {
+        // given — пагинация по offset устойчива только если порядок тотален:
+        // uuid-тайбрейкер не даёт строкам «переползать» между страницами
+        // при вставке/удалении между запросами страниц
+        UserFilterRequest filter = new UserFilterRequest(
+                null, null, null, null, null, null, null
+        );
+
+        when(userService.getUserByParams(any(Specification.class), any(PageRequest.class)))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        // when
+        adminService.getUsers(filter, 0L, 20L, "createdAt", "desc");
+
+        // then — после пользовательского поля идёт ASC по uuid
+        ArgumentCaptor<PageRequest> captor = ArgumentCaptor.forClass(PageRequest.class);
+        verify(userService).getUserByParams(any(Specification.class), captor.capture());
+
+        Sort sort = captor.getValue().getSort();
+        assertThat(sort.getOrderFor("createdAt").getDirection()).isEqualTo(Sort.Direction.DESC);
+        assertThat(sort.getOrderFor("uuid")).isNotNull();
+        assertThat(sort.getOrderFor("uuid").getDirection()).isEqualTo(Sort.Direction.ASC);
+        assertThat(sort.toList().get(sort.toList().size() - 1).getProperty()).isEqualTo("uuid");
+    }
+
+    @Test
+    void getUsers_shouldKeepUuidTiebreaker_whenSortFieldInvalid() {
+        // given / when
+        UserFilterRequest filter = new UserFilterRequest(
+                null, null, null, null, null, null, null
+        );
+
+        when(userService.getUserByParams(any(Specification.class), any(PageRequest.class)))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        adminService.getUsers(filter, 0L, 20L, "hackerField", "asc");
+
+        // then — фолбэк на createdAt не должен терять uuid-тайбрейкер
+        ArgumentCaptor<PageRequest> captor = ArgumentCaptor.forClass(PageRequest.class);
+        verify(userService).getUserByParams(any(Specification.class), captor.capture());
+
+        Sort sort = captor.getValue().getSort();
+        assertThat(sort.getOrderFor("createdAt")).isNotNull();
+        assertThat(sort.getOrderFor("uuid")).isNotNull();
+    }
+
     // ===================== updateUser =====================
 
     @Test

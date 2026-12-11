@@ -5,8 +5,10 @@ import org.springframework.data.jpa.domain.Specification;
 import petproject.javapks.dto.request.resource.ResourceFilterRequest;
 import petproject.javapks.model.Resource;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 public class ResourceSpecification {
 
@@ -42,4 +44,19 @@ public class ResourceSpecification {
         };
     }
 
+    /**
+     * Keyset-курсор для DESC-пагинации (createdAt DESC, uuid ASC как тайбрейкер):
+     * строки, идущие в порядке чтения строго после строки-курсора:
+     * {@code createdAt < afterCreatedAt OR (createdAt = afterCreatedAt AND uuid > afterUuid)}.
+     * В отличие от OFFSET не смещается при вставке/удалении строк между запросами страниц.
+     */
+    public static Specification<Resource> afterCursor(LocalDateTime afterCreatedAt, UUID afterUuid) {
+        return (root, query, cb) -> cb.or(
+                cb.lessThan(root.get("createdAt"), afterCreatedAt),
+                cb.and(
+                        cb.equal(root.get("createdAt"), afterCreatedAt),
+                        cb.greaterThan(root.get("uuid"), afterUuid)
+                )
+        );
+    }
 }

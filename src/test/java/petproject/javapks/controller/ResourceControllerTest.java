@@ -29,6 +29,7 @@ import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
@@ -179,7 +180,7 @@ public class ResourceControllerTest {
         void getResourcesByFilters_shouldReturnListOfResources() throws Exception {
                 // given
                 List<ResourceDto> response = List.of(buildResourceDto());
-                when(resourceService.getResources(any(), any(), any(), any(), any())).thenReturn(response);
+                when(resourceService.getResources(any(), any(), any(), any(), any(), any(), any())).thenReturn(response);
 
                 // when / then
                 mockMvc.perform(get("/api/v1/resource")
@@ -197,7 +198,7 @@ public class ResourceControllerTest {
         @Test
         void getResourcesByFilters_shouldUseDefaultPaginationParams() throws Exception {
                 // given — проверяем, что дефолты @RequestParam реально подставляются
-                when(resourceService.getResources(any(), eq(0L), eq(20L), eq("createdAt"), eq("desc")))
+                when(resourceService.getResources(any(), eq(0L), eq(20L), eq("createdAt"), eq("desc"), isNull(), isNull()))
                         .thenReturn(List.of());
 
                 // when / then
@@ -209,7 +210,7 @@ public class ResourceControllerTest {
         @Test
         void getResourcesByFilters_shouldReturnEmptyList_whenNothingMatches() throws Exception {
                 // given
-                when(resourceService.getResources(any(), any(), any(), any(), any()))
+                when(resourceService.getResources(any(), any(), any(), any(), any(), any(), any()))
                         .thenReturn(List.of());
 
                 // when / then
